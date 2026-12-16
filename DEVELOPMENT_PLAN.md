@@ -17,4 +17,4 @@ One milestone per working day. Each row defines a verifiable exit condition. Fut
 
 ## Session handoff
 
-Day 1 in progress. Resume by checking git status and recent commits, running the README checks and reviewing this file. Update this section after each milestone. Never commit customer datasets, credentials or private prompts.
+Day 1 implemented locally. API and web tests, production build and live proxy check passed. Browser review remains pending. Before publishing, verify GitHub CLI access as Sohum04 and push only main. Next implementation milestone is day 2. Resume by checking git status and recent commits, running the README checks and reviewing this file. Update this section after each milestone. Never commit customer datasets, credentials or private prompts.
