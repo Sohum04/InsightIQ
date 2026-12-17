@@ -1,6 +1,7 @@
+import Datasets from "./Datasets";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, ArrowUpRight, ChartNoAxesColumn, Database, Layers, Moon, RefreshCw, Sparkles, Sun } from "lucide-react";
+import { Activity, ArrowUpRight, ChartNoAxesColumn, Layers, Moon, RefreshCw, Sparkles, Sun } from "lucide-react";
 import { checkHealth } from "./health";
 import "./style.css";
 
@@ -35,7 +36,6 @@ function Connection() {
 }
 
 const steps = [
-  [Database, "Connect data", "Import CSV and Excel files.", 2],
   [ChartNoAxesColumn, "Explore patterns", "Review missing values and distributions.", 3],
   [Sparkles, "Ask questions", "Turn plain English into SQL.", 5],
 ] as const;
@@ -69,18 +69,19 @@ function App() {
           <div className="relative max-w-md md:w-2/5">
             <p className="text-xs font-bold tracking-[.18em] text-violet-200">DEVELOPER PREVIEW</p>
             <h1 className="my-5 text-4xl font-semibold tracking-tight md:text-5xl">Your analytics workspace</h1>
-            <p className="leading-7 text-violet-100">No datasets yet. Check your API connection while file imports are in development.</p>
+            <p className="leading-7 text-violet-100">Import a spreadsheet and check your first few rows before analysis.</p>
           </div>
         </section>
-        <Connection/>
+        <Datasets/>
         <h2 className="text-xl font-semibold tracking-tight">Coming next</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {steps.map(([Icon,title,description,day]) => <article key={title} className="panel">
             <div className="muted mb-6 flex items-center justify-between text-sm"><Icon className="text-violet-500"/>Day {day}</div>
             <h3 className="font-semibold">{title}</h3>
             <p className="muted mt-1 text-sm">{description}</p>
           </article>)}
         </div>
+        <Connection/>
       </main>
     </div>
   </div>;
