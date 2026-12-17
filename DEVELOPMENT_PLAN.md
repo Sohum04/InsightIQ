@@ -19,4 +19,6 @@ One milestone per working day. Each row defines a verifiable exit condition. Fut
 
 Day 1 published. Day 2 implemented locally. CSV and XLSX ingestion, session-scoped listing, preview and deletion passed API tests. Chrome verified CSV upload, duplicate rejection, reload and deletion. Run both dependency installs again after pulling Day 2. The in-memory store requires a single API process. Production identity, parser isolation and deployment remain pending.
 
-Next milestone is Day 3 profiling. Use the existing server-side DataFrames with session authorization and preserve source identifiers during inference. Resume by checking git status and recent commits and running the README checks. Never commit customer datasets, credentials or private prompts.
+Day 3 implemented locally. The session-protected profile endpoint and interactive column explorer cover missingness, duplicates, types, distinct counts, numeric summaries and distributions. Verified with CSV and XLSX fixtures, including empty columns, plus a mobile and desktop Chrome test.
+
+Next milestone is Day 4, the read-only DuckDB query service. Reuse session checks and keep the imported source data unchanged. Resume by checking git status, current branch and recent commits, then run the README checks. Never commit customer datasets, credentials or private prompts.
