@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
+from .profiling import Profile, profile_frame
 from .ingest import MAX_BYTES, parse_file
 
 router = APIRouter(prefix="/api/datasets", tags=["Datasets"])
@@ -38,6 +39,7 @@ class Entry:
 _store: dict[str, Entry] = {}
 _lock = Lock()
 _parser = Lock()
+_profiler = Lock()
 
 
 def session(auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]) -> bytes:
@@ -86,14 +88,30 @@ def datasets(owner: Owner) -> list[Dataset]:
         return [e.metadata for e in reversed(_store.values()) if e.owner == owner]
 
 
+def owned_entry(dataset_id: str, owner: bytes) -> Entry:
+    """Caller holds the store lock."""
+    expire()
+    entry = _store.get(dataset_id)
+    if entry is None or entry.owner != owner:
+        raise HTTPException(404, "Dataset not found.")
+    return entry
+
+
+@router.get("/{dataset_id}/profile")
+def profile(dataset_id: str, owner: Owner) -> Profile:
+    """Describe every column in a session-owned dataset, excluding missing values."""
+    # Bound concurrent working memory without blocking list/delete during profiling.
+    with _profiler:
+        with _lock:
+            frame = owned_entry(dataset_id, owner).frame
+        return profile_frame(frame)
+
+
 @router.delete("/{dataset_id}", status_code=204)
 def delete(dataset_id: str, owner: Owner):
     """Remove a dataset from this workspace."""
     with _lock:
-        expire()
-        entry = _store.get(dataset_id)
-        if entry is None or entry.owner != owner:
-            raise HTTPException(404, "Dataset not found.")
+        owned_entry(dataset_id, owner)
         del _store[dataset_id]
 
 

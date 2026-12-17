@@ -108,3 +108,62 @@ def test_sparse_workbook_row_limit():
     buf = BytesIO()
     book.save(buf)
     assert upload(buf.getvalue(), "sparse.xlsx").status_code == 413
+
+
+def test_full_profile_and_session_boundary():
+    data = (b"id,cost,city,available,date,blank\n"
+            b"001,1,Pune,True,2024-02-29,\n"
+            b"002,2,Pune,false,2024-03-01, \n"
+            b"003,3,Delhi,true,2024-04-01,\n"
+            b"004,4,Delhi,false,2024-05-01,\n"
+            b"005,5,Pune,TRUE,2024-06-01,\n"
+            b"006,6, ,false,2024-07-01,\n")
+    item = upload(data).json()
+    path = PATH + "/" + item["id"]
+    url = path + "/profile"
+    assert request(path=url, user=None).status_code == 401
+    assert request(path=url, user="b").status_code == 404
+    response = request(path=url)
+    assert response.headers["cache-control"] == "no-store"
+    profile = response.json()
+    assert profile["missing"] == 7 and profile["duplicate_rows"] == 0
+    assert profile["rows"] == 6
+    code, cost, city, flag, date, empty = profile["columns"]
+    assert code["kind"] == "text" and code["distribution"][0]["label"] == "001"
+    assert cost["kind"] == "number" and cost["distinct"] == 6
+    assert [b["count"] for b in cost["distribution"]] == [1, 1, 1, 1, 2]
+    assert cost["summary"] == {"Minimum": "1", "Maximum": "6", "Median": "3.5",
+                               "Mean": "3.5", "Sample SD": "1.87082869339"}
+    assert city["missing"] == 1 and city["distinct"] == 2
+    assert city["distribution"] == [{"label": "Pune", "count": 3},
+                                     {"label": "Delhi", "count": 2}]
+    assert flag["kind"] == "boolean" and flag["distinct"] == 2
+    assert date["summary"] == {"Earliest": "2024-02-29", "Latest": "2024-07-01"}
+    assert empty["kind"] == "empty" and empty["missing"] == 6
+    assert empty["distinct"] == 0 and empty["distribution"] == [] and empty["summary"] == {}
+    assert request().json() == [item]
+    assert request("DELETE", path).status_code == 204
+    assert request(path=url).status_code == 404
+
+
+def test_duplicates_invalid_dates_and_constants():
+    item = upload(b"codeword,when,total,mixed\n001,2025-02-29,-3.5,NA\n"
+                  b"001,2025-02-29,-3.5,NA\n002,2025-01-01,,2\n").json()
+    profile = request(path=f"{PATH}/{item['id']}/profile").json()
+    assert profile["duplicate_rows"] == 1
+    code, date, total, mixed = profile["columns"]
+    assert code["kind"] == date["kind"] == mixed["kind"] == "text"
+    assert mixed["missing"] == 0
+    assert total["missing"] == 1 and total["distinct"] == 1
+    assert total["summary"]["Sample SD"] == "0"
+    assert total["summary"]["Mean"] == "-3.5"
+
+
+def test_excel_profile_and_expiry(monkeypatch):
+    item = upload(workbook(("qty", "city")), "report.xlsx").json()
+    url = f"{PATH}/{item['id']}/profile"
+    qty, city = request(path=url).json()["columns"]
+    assert qty["summary"]["Median"] == "1.5"
+    assert city["missing"] == 1
+    monkeypatch.setattr(datasets, "monotonic", lambda: float("inf"))
+    assert request(path=url).status_code == 404
