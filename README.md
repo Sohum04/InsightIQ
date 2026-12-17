@@ -1,6 +1,6 @@
 # InsightIQ
 
-A conversational analytics workspace under development. The first milestone connects a responsive React interface to FastAPI, offers light and dark themes, and lets you check API availability. Uploads, analysis, SQL and AI are scheduled in the [ten-day roadmap](DEVELOPMENT_PLAN.md).
+A conversational analytics workspace under development. Import CSV and XLSX files, preview rows and manage temporary datasets in a responsive workspace with light and dark themes. Analysis, SQL and AI are scheduled in the [ten-day roadmap](DEVELOPMENT_PLAN.md).
 
 ## Run locally
 
@@ -26,6 +26,25 @@ Open the URL printed by Vite, normally [localhost on port 5173](http://127.0.0.1
 
 [Swagger UI](http://127.0.0.1:8000/docs) · [OpenAPI schema](http://127.0.0.1:8000/openapi.json)
 
+## Import and manage datasets
+
+Choose or drop one file in **Datasets**. Use UTF-8 comma-delimited CSV or an unencrypted XLSX workbook. The first worksheet is read with cached formula values only. The first nonempty row must contain unique, nonblank headers (up to 128 characters). CSV values stay as text to preserve identifiers such as 001. Type inference is planned for profiling.
+
+- Limits per import include 5 MiB uploaded, 20 MiB expanded XLSX, 256 archive entries, 50,000 data rows, 200 columns and 500,000 data cells. Text is limited to 32,767 characters per cell and 8 million total.
+- Preview shows up to five rows, twelve columns and 160 characters per value. Select a filename to switch datasets. **Remove** deletes the server copy after confirmation. The original file stays on your device.
+- One server process keeps up to ten datasets per session, 64 overall and 128 MiB of estimated DataFrame memory. Imports expire one hour after creation and are purged on the next dataset operation. Restarting the server clears all imports. Refresh to update a stale preview.
+- The browser stores a random bearer key in session storage. Anyone with that key can access that workspace. Duplicated tabs may share a key. Closing a tab can lose access before server expiry. This local preview has no account authentication or isolated parser workers. Use trusted, non-sensitive files.
+
+### Dataset API
+
+Use the same random bearer key for each request. In Swagger UI, use **Authorize** with a freshly generated key (32–128 characters). Keep it private.
+
+| Method | Route | Result |
+| --- | --- | --- |
+| POST | `/api/datasets` | Send multipart field `file` for a 201 response with ID, dimensions, headers and preview |
+| GET | `/api/datasets` | List this session’s active imports |
+| DELETE | `/api/datasets/{dataset_id}` | Return 204 on removal or 404 for an unknown or inaccessible dataset |
+
 ## Verify
 
 ```sh
@@ -35,15 +54,16 @@ npm test
 npm run build
 ```
 
-For a manual smoke test, reload after toggling the theme, check the page at phone width, then stop and restart the API between connection checks.
+With Chrome installed and both services running on ports 8000 and 5173, run `npm run test:browser` from `web` for a synthetic CSV lifecycle test. For a manual smoke test, reload after toggling the theme, check the page at phone width, then stop and restart the API between connection checks.
 
 ## Current architecture
 
 ```mermaid
 flowchart LR
-  UI[React + TypeScript + Tailwind] -->|GET /api/health| Vite[Vite development proxy]
+  UI[React + TypeScript + Tailwind] -->|/api| Vite[Vite development proxy]
   Vite --> API[FastAPI on loopback]
-  UI --> Theme[Browser theme preference]
+  API --> Import[Validate CSV or XLSX] --> Frames[Session-scoped Pandas frames]
+  UI --> Theme[Theme and session key]
 ```
 
 ## Planned analytics flow
@@ -63,7 +83,7 @@ flowchart LR
 
 - A relative API path keeps development requests same-origin without permissive CORS. Deployment will need an equivalent reverse proxy and a configurable documentation link.
 - The health response identifies the service so an unrelated HTTP 200 cannot mark the workspace connected. Liveness says nothing about future model readiness.
-- The browser only saves the theme. Keeping dataset access on the server will allow ownership checks at each request.
+- The server checks the hashed session key before listing or removing datasets. Random IDs identify datasets independently of filenames. Returning identical 404 responses for inaccessible and missing IDs avoids disclosing other sessions’ dataset membership.
 - Generated SQL will be treated as untrusted input. Parsing constrains syntax, while worker isolation limits what a valid but expensive query can consume.
 
 This is a local development preview. Keep both servers on loopback. Authentication and deployment safeguards are pending.

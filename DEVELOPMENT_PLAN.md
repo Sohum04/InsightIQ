@@ -17,4 +17,6 @@ One milestone per working day. Each row defines a verifiable exit condition. Fut
 
 ## Session handoff
 
-Day 1 implemented locally. API and web tests, production build and live proxy check passed. Browser review remains pending. Before publishing, verify GitHub CLI access as Sohum04 and push only main. Next implementation milestone is day 2. Resume by checking git status and recent commits, running the README checks and reviewing this file. Update this section after each milestone. Never commit customer datasets, credentials or private prompts.
+Day 1 published. Day 2 implemented locally. CSV and XLSX ingestion, session-scoped listing, preview and deletion passed API tests. Chrome verified CSV upload, duplicate rejection, reload and deletion. Run both dependency installs again after pulling Day 2. The in-memory store requires a single API process. Production identity, parser isolation and deployment remain pending.
+
+Next milestone is Day 3 profiling. Use the existing server-side DataFrames with session authorization and preserve source identifiers during inference. Resume by checking git status and recent commits and running the README checks. Never commit customer datasets, credentials or private prompts.
