@@ -1,7 +1,7 @@
 import Datasets from "./Datasets";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, ArrowUpRight, ChartNoAxesColumn, Layers, Moon, RefreshCw, Sparkles, Sun } from "lucide-react";
+import { Activity, ArrowUpRight, Database, Layers, Moon, RefreshCw, Sparkles, Sun } from "lucide-react";
 import { checkHealth } from "./health";
 import "./style.css";
 
@@ -36,7 +36,7 @@ function Connection() {
 }
 
 const steps = [
-  [ChartNoAxesColumn, "Explore patterns", "Review missing values and distributions.", 3],
+  [Database, "Query datasets", "Run read-only SQL with DuckDB.", 4],
   [Sparkles, "Ask questions", "Turn plain English into SQL.", 5],
 ] as const;
 
@@ -69,7 +69,7 @@ function App() {
           <div className="relative max-w-md md:w-2/5">
             <p className="text-xs font-bold tracking-[.18em] text-violet-200">DEVELOPER PREVIEW</p>
             <h1 className="my-5 text-4xl font-semibold tracking-tight md:text-5xl">Your analytics workspace</h1>
-            <p className="leading-7 text-violet-100">Import a spreadsheet and check your first few rows before analysis.</p>
+            <p className="leading-7 text-violet-100">Import a spreadsheet to explore distributions, spot missing values and check for duplicate rows.</p>
           </div>
         </section>
         <Datasets/>

@@ -1,3 +1,5 @@
+import Profile from "./Profile";
+import { request } from "./workspace";
 import { useEffect, useRef, useState } from "react";
 import { FileSpreadsheet, Trash2, UploadCloud } from "lucide-react";
 
@@ -9,26 +11,6 @@ type Dataset = {
   headers: string[];
   preview: (string | null)[][];
 };
-
-let key = crypto.randomUUID();
-try {
-  const saved = sessionStorage.getItem("insightiq.workspace");
-  if (saved) key = saved as typeof key;
-  else sessionStorage.setItem("insightiq.workspace", key);
-} catch { /* Storage disabled. Use an in-memory session until reload. */ }
-
-async function request(path = "", options: RequestInit = {}) {
-  const response = await fetch("/api/datasets" + path, {
-    ...options,
-    headers: { Authorization: "Bearer " + key },
-    signal: AbortSignal.timeout(60000),
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new Error(typeof error?.detail === "string" ? error.detail : "Request failed. Check the API connection.");
-  }
-  return response.status === 204 ? null : response.json();
-}
 
 export default function Datasets() {
   const input = useRef<HTMLInputElement>(null);
@@ -126,6 +108,7 @@ export default function Datasets() {
           </tr>)}</tbody>
         </table>
       </div>
+      <Profile key={active.id} id={active.id}/>
     </>}
   </section>;
 }
